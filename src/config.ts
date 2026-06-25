@@ -29,7 +29,8 @@ export const mailConfig = {
   company: {
     name: 'Aether Nexus Labs',
     address: '100 Terminal Drive, Suite 404, Cyber City',
-    website: 'https://aethernexus.io'
+    website: 'https://aethernexus.io',
+    fromAddress: 'Aether Labs <noreply@spacexhqvip.com>'
   },
   templates: {
     otp: {

@@ -399,16 +399,30 @@ export function renderDashboardHtml(): string {
         logToTerminal('Initializing streaming connection to Hono API route: POST /api/send...', 'sys');
         setStepState(2, 'processing', 'Dispatching request. Validating on Server-Side...');
         
-        const response = await fetch('/api/send', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(payload)
-        });
+        let response;
+        try {
+          response = await fetch('/api/send', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+        } catch (fetchErr) {
+          throw new Error('Network error: Failed to initiate connection to server. ' + fetchErr.message);
+        }
 
         if (!response.ok) {
-          throw new Error('API server returned error code ' + response.status);
+          let errMsg = 'API server returned error code ' + response.status;
+          try {
+            const errJson = await response.json();
+            if (errJson && errJson.error) {
+              errMsg = errJson.error;
+            }
+          } catch (_) {
+            // Fallback if response is not JSON
+          }
+          throw new Error(errMsg);
         }
 
         // Standard JS Streaming reader
@@ -417,7 +431,18 @@ export function renderDashboardHtml(): string {
         let buffer = '';
 
         while (true) {
-          const { value, done } = await reader.read();
+          let value, done;
+          try {
+            const result = await reader.read();
+            value = result.value;
+            done = result.done;
+          } catch (streamErr) {
+            logToTerminal('Stream read error: Connection interrupted mid-transit. ' + streamErr.message, 'error');
+            setStepState(3, 'error', 'Network stream interrupted.');
+            setStepState(4, 'error', 'Mail dispatch pipeline failed.');
+            break;
+          }
+
           if (done) break;
           
           buffer += decoder.decode(value, { stream: true });
@@ -447,7 +472,9 @@ export function renderDashboardHtml(): string {
       } catch (err) {
         logToTerminal('Pipeline execution failed: ' + err.message, 'error');
         // Mark remaining steps as error or failed
-        setStepState(2, 'error', 'Server validation or processing failed.');
+        setStepState(2, 'error', 'Validation or processing pipeline failed.');
+        setStepState(3, 'inactive', 'Halted.');
+        setStepState(4, 'inactive', 'Halted.');
       } finally {
         submitBtn.disabled = false;
         submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
