@@ -15,7 +15,12 @@ import { Resend } from 'resend';
 
 // Load local configuration and render functions
 import { mailConfig } from './src/config';
-import { renderOtpEmail, renderUpgradeEmail } from './src/templates';
+import { 
+  renderOtpEmail, 
+  renderUpgradeEmail, 
+  renderVipApprovalEmail, 
+  renderEventInvitationEmail 
+} from './src/templates';
 import { renderDashboardHtml } from './src/dashboardHtml';
 
 // Load environment configurations from .env
@@ -39,172 +44,163 @@ app.get('/dashboard', (c) => {
  * Renders the compiled, clean inline HTML string of each email template.
  */
 app.get('/dashboard/preview/otp', (c) => {
-  // Generate random 6-digit mock OTP verification code
-  const mockOtpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const query = c.req.query();
+  const otp = query.otp || Math.floor(100000 + Math.random() * 900000).toString();
+  const name = query.name || 'Valued User';
   
   // Render HTML using central theme variables from config
-  const compiledHtml = renderOtpEmail(mockOtpCode, 'Sandbox Developer');
+  const compiledHtml = renderOtpEmail(otp, name);
   return c.html(compiledHtml);
 });
 
 app.get('/dashboard/preview/upgrade', (c) => {
+  const query = c.req.query();
+  const plan = query.plan || 'Premium VIP Access';
+  const price = query.price || '$49.00/mo';
+  const name = query.name || 'Valued User';
+
   // Render invoice upgrade template using central theme variables and sample details
-  const compiledHtml = renderUpgradeEmail(
-    'Enterprise Cloud Sandbox',
-    '$49.00/mo',
-    'Sandbox Developer'
-  );
+  const compiledHtml = renderUpgradeEmail(plan, price, name);
+  return c.html(compiledHtml);
+});
+
+app.get('/dashboard/preview/vip_approval', (c) => {
+  const query = c.req.query();
+  const name = query.name || 'Valued User';
+
+  const compiledHtml = renderVipApprovalEmail(name);
+  return c.html(compiledHtml);
+});
+
+app.get('/dashboard/preview/event_invite', (c) => {
+  const query = c.req.query();
+  const name = query.name || 'Valued User';
+
+  const compiledHtml = renderEventInvitationEmail(name);
   return c.html(compiledHtml);
 });
 
 /**
- * 3. REAL-TIME DELIVERY PIPELINE (POST /api/send)
- * Uses HTTP chunked streaming to log server milestones in real-time.
- * Dynamically pushes updates that light up the Stepper statuses on the client UI.
+ * 3. BUSINESS DISPATCH GATEWAY (POST /api/send)
+ * Handles standard JSON validation, template compilation, and live transmission via Resend.
  */
 app.post('/api/send', async (c) => {
-  return streamText(c, async (stream) => {
-    // Utility functions to make streaming lines extremely robust
-    const writeStep = async (step: number, status: 'inactive' | 'processing' | 'success' | 'error', message: string) => {
-      await stream.writeln(JSON.stringify({ type: 'step', step, status, message }));
-      await stream.sleep(100);
-    };
-
-    const writeLog = async (status: 'info' | 'warn' | 'error' | 'sys', message: string) => {
-      await stream.writeln(JSON.stringify({ type: 'log', status, message }));
-      await stream.sleep(100);
-    };
-
+  try {
+    // 1. Safely receive and parse JSON payload
+    let body: any;
     try {
-      // Receive and parse body payload safely
-      let body: any;
-      try {
-        body = await c.req.json();
-      } catch (jsonErr: any) {
-        await writeLog('error', `JSON Parse Error: ${jsonErr.message}`);
-        await writeStep(2, 'error', 'Invalid payload format: could not parse JSON.');
-        await writeStep(3, 'inactive', 'Halted due to syntax error.');
-        await writeStep(4, 'inactive', 'Halted due to syntax error.');
-        return;
-      }
-
-      const { template, email, recipientName, otpCode, planName, amount } = body;
-
-      await writeLog('sys', 'API dispatch invoked. Raw payload package received.');
-      await stream.sleep(200);
-
-      // STEP 2: Server Payload Validation
-      await writeStep(2, 'processing', 'Authenticating payload format & validating email format...');
-      await stream.sleep(300);
-
-      // Simple regex check for clean email validation
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!email || !emailRegex.test(email)) {
-        await writeStep(2, 'error', 'Validation Failure: Invalid email structure.');
-        await writeLog('error', `Validation Error: The recipient email "${email || ''}" is structurally invalid.`);
-        await writeStep(3, 'inactive', 'Halted due to validation failure.');
-        await writeStep(4, 'inactive', 'Halted due to validation failure.');
-        return;
-      }
-
-      if (template !== 'otp' && template !== 'upgrade') {
-        await writeStep(2, 'error', 'Validation Failure: Invalid template selection.');
-        await writeLog('error', `Validation Error: The specified template ID "${template || ''}" is unknown.`);
-        await writeStep(3, 'inactive', 'Halted due to validation failure.');
-        await writeStep(4, 'inactive', 'Halted due to validation failure.');
-        return;
-      }
-
-      // If valid, light up Step 2 on client
-      await writeStep(2, 'success', 'Form payload package authorized & validated successfully.');
-      await writeLog('info', `Routing Target: to=${email} | TemplateID=${template}`);
-      await stream.sleep(300);
-
-      // STEP 3: Dispatch to Resend SDK
-      await writeStep(3, 'processing', 'Formatting template and establishing Resend SDK handshake...');
-      await stream.sleep(400);
-
-      // Compile content
-      let finalHtml = '';
-      let subject = '';
-
-      if (template === 'otp') {
-        const finalOtp = otpCode || Math.floor(100000 + Math.random() * 900000).toString();
-        finalHtml = renderOtpEmail(finalOtp, recipientName || 'Valued Developer');
-        subject = mailConfig.templates.otp.subject;
-      } else {
-        finalHtml = renderUpgradeEmail(planName || 'Enterprise Plan', amount || '$49.00/mo', recipientName || 'Valued Developer');
-        subject = mailConfig.templates.upgrade.subject;
-      }
-
-      const apiKey = process.env.RESEND_API_KEY;
-
-      if (!apiKey) {
-        // Fallback: Sandbox / Simulation mode
-        await writeLog('warn', 'RESEND_API_KEY environment variable is not defined.');
-        await writeLog('sys', 'Launching virtual local mock sandboxed mail server...');
-        await stream.sleep(600);
-
-        await writeStep(3, 'success', 'Payload queued on virtual mock Resend server.');
-        await writeLog('info', 'Handshake completed with virtual Resend API endpoint. Code: 200 OK.');
-        await stream.sleep(300);
-
-        // STEP 4: Success / Delivered
-        const mockId = `mock_re_` + Math.random().toString(36).substring(2, 11) + `_dev`;
-        await writeStep(4, 'success', `Mock email dispatched successfully! ID: ${mockId}`);
-        await writeLog('info', `Simulated transaction complete. No charges incurred.`);
-      } else {
-        // Live Resend API Integration Mode
-        await writeLog('info', 'Configured RESEND_API_KEY detected. Initializing live client...');
-        
-        try {
-          const resend = new Resend(apiKey);
-          await writeLog('info', 'Transmitting payload package to live Resend edge servers...');
-          
-          const result = await resend.emails.send({
-            from: mailConfig.company.fromAddress,
-            to: email,
-            subject: subject,
-            html: finalHtml
-          });
-
-          if (result.error) {
-            throw new Error(result.error.message);
-          }
-
-          const messageId = result.data?.id || 're_unassigned';
-
-          await writeStep(3, 'success', 'Email successfully verified and accepted by Resend.');
-          await stream.sleep(300);
-
-          // STEP 4: Live Success
-          await writeStep(4, 'success', `Delivered successfully! Resend Message ID: ${messageId}`);
-          await writeLog('info', `Handover successful. Production transaction finalized.`);
-
-        } catch (resendError: any) {
-          const errMsg = resendError.message || 'Unknown error occurred.';
-          await writeStep(3, 'error', 'Failed during Resend SDK API call dispatch.');
-          await writeLog('error', `Resend SDK Error: ${errMsg}`);
-          await writeStep(4, 'error', 'Delivery failed due to upstream handler error.');
-
-          // Smart Diagnostics for common Resend error patterns
-          if (errMsg.includes('You can only send testing emails to your own email address')) {
-            await writeLog('warn', '💡 DIAGNOSIS: You are using a Resend free/sandbox account which restricts recipients to the account owner (zzam09984@gmail.com). To send to other emails, please register/verify your custom domain at resend.com.');
-          } else if (errMsg.includes('domain') || errMsg.includes('from address')) {
-            await writeLog('warn', '💡 DIAGNOSIS: The "from" domain (spacexhqvip.com) is not verified in your Resend account. Please configure domain DNS settings in resend.com or use onboarding@resend.dev to test with yourself.');
-          } else if (errMsg.includes('Unauthorized') || errMsg.includes('API key')) {
-            await writeLog('warn', '💡 DIAGNOSIS: The RESEND_API_KEY secret may be invalid, deactivated, or copy-pasted incorrectly.');
-          }
-        }
-      }
-
-    } catch (err: any) {
-      await writeLog('error', `Unhandled exception in mail stream: ${err.message}`);
-      await writeStep(2, 'error', 'Stream broke due to unhandled server error.');
-      await writeStep(3, 'inactive', 'Halted.');
-      await writeStep(4, 'inactive', 'Halted.');
+      body = await c.req.json();
+    } catch (jsonErr: any) {
+      return c.json({
+        success: false,
+        error: 'Invalid request format. Could not parse JSON body.',
+        code: 'INVALID_JSON'
+      }, 400);
     }
-  });
+
+    const { template, email, recipientName, otpCode, planName, amount } = body;
+
+    // 2. Client Input Validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) {
+      return c.json({
+        success: false,
+        error: 'Invalid recipient email structure.',
+        details: `The email address "${email || ''}" is not formatted correctly.`,
+        code: 'VALIDATION_FAILED'
+      }, 400);
+    }
+
+    const validTemplates = ['otp', 'upgrade', 'vip_approval', 'event_invite'];
+    if (!validTemplates.includes(template)) {
+      return c.json({
+        success: false,
+        error: 'Unsupported email template selection.',
+        details: `The template ID "${template || ''}" is not recognized.`,
+        code: 'VALIDATION_FAILED'
+      }, 400);
+    }
+
+    // 3. Template Compilation
+    let finalHtml = '';
+    let subject = '';
+    const cleanName = recipientName ? recipientName.trim() : 'Valued User';
+
+    if (template === 'otp') {
+      const finalOtp = otpCode || Math.floor(100000 + Math.random() * 900000).toString();
+      finalHtml = renderOtpEmail(finalOtp, cleanName);
+      subject = mailConfig.templates.otp.subject;
+    } else if (template === 'upgrade') {
+      const finalPlan = planName || 'Premium VIP Access';
+      const finalPrice = amount || '$49.00/mo';
+      finalHtml = renderUpgradeEmail(finalPlan, finalPrice, cleanName);
+      subject = mailConfig.templates.upgrade.subject;
+    } else if (template === 'vip_approval') {
+      finalHtml = renderVipApprovalEmail(cleanName);
+      subject = mailConfig.templates.vip_approval.subject;
+    } else if (template === 'event_invite') {
+      finalHtml = renderEventInvitationEmail(cleanName);
+      subject = mailConfig.templates.event_invite.subject;
+    }
+
+    const apiKey = process.env.RESEND_API_KEY;
+
+    // 4. Transmission
+    if (!apiKey) {
+      // Elegant Sandbox Simulation Fallback when API key is not supplied
+      const mockId = `mock_re_` + Math.random().toString(36).substring(2, 11) + `_sandbox`;
+      return c.json({
+        success: true,
+        mode: 'simulation',
+        messageId: mockId,
+        message: 'Email successfully processed and delivered in sandbox simulation mode.',
+        warning: 'RESEND_API_KEY is not defined in your environment secrets. The email was simulated locally instead of live dispatch.'
+      });
+    }
+
+    // Live Resend Transmission
+    const resend = new Resend(apiKey);
+    const result = await resend.emails.send({
+      from: mailConfig.company.fromAddress,
+      to: email,
+      subject: subject,
+      html: finalHtml
+    });
+
+    if (result.error) {
+      throw new Error(result.error.message);
+    }
+
+    const messageId = result.data?.id || 're_unassigned';
+    return c.json({
+      success: true,
+      mode: 'live',
+      messageId: messageId,
+      message: 'Email was successfully verified and accepted by the Resend delivery server.'
+    });
+
+  } catch (err: any) {
+    const errMsg = err.message || 'An unknown transaction error occurred.';
+    
+    // Custom smart diagnostic insights for common Resend restrictions
+    let diagnosis = 'Please verify that your Resend API credentials are valid and active.';
+    
+    if (errMsg.includes('You can only send testing emails to your own email address')) {
+      diagnosis = 'Your Resend account is currently in sandbox mode, restricting delivery solely to your registered owner email (zzam09984@gmail.com). To send to other recipients, please verify a custom domain under your Resend account dashboard.';
+    } else if (errMsg.includes('domain') || errMsg.includes('from address')) {
+      diagnosis = `The verified domain for the sender address (${mailConfig.company.fromAddress}) does not match your Resend account domains list. Please verify 'spacexhqvip.com' in your Resend account.`;
+    } else if (errMsg.includes('Unauthorized') || errMsg.includes('API key')) {
+      diagnosis = 'The configured RESEND_API_KEY secret may be invalid, deactivated, or copied incorrectly.';
+    }
+
+    return c.json({
+      success: false,
+      error: 'Upstream Email Dispatch Failed',
+      details: errMsg,
+      diagnosis: diagnosis,
+      code: 'DELIVERY_FAILED'
+    }, 500);
+  }
 });
 
 // Adapter converting Hono app listener into standard Node req/res callback

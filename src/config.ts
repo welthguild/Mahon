@@ -27,23 +27,35 @@ export const mailConfig = {
     fontFamily: 'Inter, system-ui, -apple-system, sans-serif'
   },
   company: {
-    name: 'Aether Nexus Labs',
-    address: '100 Terminal Drive, Suite 404, Cyber City',
-    website: 'https://aethernexus.io',
-    fromAddress: 'Aether Labs <noreply@spacexhqvip.com>'
+    name: 'SpaceX VIP',
+    address: 'SpaceX Rocket Road, Hawthorne, CA 90250',
+    website: 'https://spacexhqvip.com',
+    fromAddress: 'SpaceX VIP <noreply@spacexhqvip.com>'
   },
   templates: {
     otp: {
       id: 'otp',
-      name: 'OTP Verification Code',
-      subject: 'Verify Your Authentication Request',
-      description: 'Used to verify identity during secure sign-in operations.'
+      name: 'OTP Security Verification',
+      subject: 'Your SpaceX Verification Code',
+      description: 'Provides secure account authentication verification codes.'
     },
     upgrade: {
       id: 'upgrade',
-      name: 'Upgrade Pending Activation',
-      subject: 'Your Premium Upgrade is Pending',
-      description: 'Notifies users that their premium tier expansion is pending activation.'
+      name: 'Membership Upgrade Processing',
+      subject: 'Your Upgrade Is Being Processed',
+      description: 'Notifies members that their premium tier expansion is being activated.'
+    },
+    vip_approval: {
+      id: 'vip_approval',
+      name: 'VIP Membership Approval',
+      subject: 'Welcome to the VIP Program',
+      description: 'Welcomes approved VIP members to the SpaceX priority circle.'
+    },
+    event_invite: {
+      id: 'event_invite',
+      name: 'Exclusive Event Invitation',
+      subject: 'You’re Invited',
+      description: 'Dispatches invitations to premium upcoming community events.'
     }
   }
 };
