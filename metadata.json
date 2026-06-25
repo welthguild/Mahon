@@ -1,0 +1,6 @@
+{
+  "name": "Mail Delivery System",
+  "description": "Full-stack Hono-based developer system for testing, previewing, and tracking email templates with Resend.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
