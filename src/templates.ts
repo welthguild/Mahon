@@ -27,6 +27,7 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           -webkit-font-smoothing: antialiased;
         }
         .container {
+          width: 100%;
           max-width: 600px;
           margin: 40px auto;
           background-color: ${theme.cardBackground};
@@ -34,6 +35,7 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           border-radius: ${theme.borderRadius};
           padding: 40px;
           box-sizing: border-box;
+          overflow-x: hidden;
         }
         .header {
           border-bottom: 1px solid ${theme.borderColor};
@@ -46,6 +48,12 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           letter-spacing: 0.15em;
           color: ${theme.textColor};
           text-transform: uppercase;
+          white-space: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .logo::-webkit-scrollbar {
+          display: none;
         }
         .title {
           font-size: 20px;
@@ -55,6 +63,12 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           letter-spacing: -0.01em;
           color: ${theme.textColor};
           text-transform: uppercase;
+          white-space: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .title::-webkit-scrollbar {
+          display: none;
         }
         .paragraph {
           font-size: 14px;
@@ -62,6 +76,19 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           color: ${theme.mutedTextColor};
           margin-top: 0;
           margin-bottom: 20px;
+          white-space: nowrap;
+          overflow-x: auto;
+          scrollbar-width: thin;
+        }
+        .paragraph::-webkit-scrollbar {
+          height: 4px;
+        }
+        .paragraph::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .paragraph::-webkit-scrollbar-thumb {
+          background: #333;
+          border-radius: 2px;
         }
         .otp-box {
           background-color: ${theme.backgroundColor};
@@ -70,6 +97,7 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           padding: 24px;
           text-align: center;
           margin: 28px 0;
+          overflow: hidden;
         }
         .otp-code {
           font-family: 'JetBrains Mono', Courier, monospace;
@@ -78,10 +106,24 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           letter-spacing: 0.25em;
           color: ${theme.textColor};
           margin: 0;
+          white-space: nowrap;
+          overflow-x: auto;
+          scrollbar-width: thin;
+        }
+        .otp-code::-webkit-scrollbar {
+          height: 4px;
+        }
+        .otp-code::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .otp-code::-webkit-scrollbar-thumb {
+          background: #333;
+          border-radius: 2px;
         }
         .action-container {
           margin: 28px 0;
           text-align: left;
+          overflow: hidden;
         }
         .detail-card {
           background-color: ${theme.backgroundColor};
@@ -89,13 +131,16 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           border-radius: ${theme.borderRadius};
           padding: 20px;
           margin: 24px 0;
+          overflow: hidden;
         }
         .detail-row {
           display: flex;
           justify-content: space-between;
+          align-items: center;
           padding: 8px 0;
           font-size: 13px;
           border-bottom: 1px solid #1c1c1c;
+          gap: 16px;
         }
         .detail-row:last-child {
           border-bottom: none;
@@ -105,10 +150,31 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           text-transform: uppercase;
           font-size: 11px;
           letter-spacing: 0.05em;
+          white-space: nowrap;
+          overflow-x: auto;
+          max-width: 40%;
+          scrollbar-width: none;
+        }
+        .detail-label::-webkit-scrollbar {
+          display: none;
         }
         .detail-value {
           color: ${theme.textColor};
           font-weight: 500;
+          white-space: nowrap;
+          overflow-x: auto;
+          max-width: 55%;
+          scrollbar-width: thin;
+        }
+        .detail-value::-webkit-scrollbar {
+          height: 3px;
+        }
+        .detail-value::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .detail-value::-webkit-scrollbar-thumb {
+          background: #333;
+          border-radius: 1.5px;
         }
         .button {
           display: inline-block;
@@ -123,6 +189,13 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           text-transform: uppercase;
           letter-spacing: 0.1em;
           transition: background-color 0.2s ease;
+          white-space: nowrap;
+          overflow-x: auto;
+          max-width: 100%;
+          scrollbar-width: none;
+        }
+        .button::-webkit-scrollbar {
+          display: none;
         }
         .footer {
           margin-top: 40px;
@@ -132,11 +205,25 @@ function wrapEmailHtml(title: string, bodyContent: string): string {
           color: ${theme.mutedTextColor};
           line-height: 1.5;
           letter-spacing: 0.02em;
+          overflow-x: auto;
+          white-space: nowrap;
+          scrollbar-width: none;
+        }
+        .footer::-webkit-scrollbar {
+          display: none;
         }
         .footer-link {
           color: ${theme.textColor};
           text-decoration: none;
           font-weight: 500;
+          white-space: nowrap;
+          overflow-x: auto;
+          display: inline-block;
+          max-width: 100%;
+          scrollbar-width: none;
+        }
+        .footer-link::-webkit-scrollbar {
+          display: none;
         }
       </style>
     </head>

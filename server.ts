@@ -22,6 +22,7 @@ import {
   renderEventInvitationEmail 
 } from './src/templates';
 import { renderDashboardHtml } from './src/dashboardHtml';
+import { db, collection, addDoc, updateDoc, doc, serverTimestamp } from './src/firebase';
 
 // Load environment configurations from .env
 dotenv.config();
@@ -85,6 +86,12 @@ app.get('/dashboard/preview/event_invite', (c) => {
  * Handles standard JSON validation, template compilation, and live transmission via Resend.
  */
 app.post('/api/send', async (c) => {
+  let logDocRef: any = null;
+  let parsedEmail = '';
+  let parsedName = '';
+  let parsedTemplate = '';
+  let parsedSubject = '';
+
   try {
     // 1. Safely receive and parse JSON payload
     let body: any;
@@ -99,10 +106,30 @@ app.post('/api/send', async (c) => {
     }
 
     const { template, email, recipientName, otpCode, planName, amount } = body;
+    parsedEmail = email || '';
+    parsedName = recipientName ? recipientName.trim() : 'Valued User';
+    parsedTemplate = template || '';
 
     // 2. Client Input Validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email || !emailRegex.test(email)) {
+      // Create a log entry as failed validation
+      try {
+        await addDoc(collection(db, 'email_logs'), {
+          recipient: parsedEmail || 'unknown',
+          recipientName: parsedName,
+          template: parsedTemplate || 'unknown',
+          subject: 'Validation Failed',
+          status: 'failed',
+          messageId: '',
+          error: 'Invalid recipient email structure.',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      } catch (logErr: any) {
+        console.error('Failed to log validation error:', logErr.message);
+      }
+
       return c.json({
         success: false,
         error: 'Invalid recipient email structure.',
@@ -113,6 +140,23 @@ app.post('/api/send', async (c) => {
 
     const validTemplates = ['otp', 'upgrade', 'vip_approval', 'event_invite'];
     if (!validTemplates.includes(template)) {
+      // Create a log entry as failed template validation
+      try {
+        await addDoc(collection(db, 'email_logs'), {
+          recipient: parsedEmail,
+          recipientName: parsedName,
+          template: parsedTemplate || 'unknown',
+          subject: 'Validation Failed',
+          status: 'failed',
+          messageId: '',
+          error: 'Unsupported email template selection.',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      } catch (logErr: any) {
+        console.error('Failed to log template validation error:', logErr.message);
+      }
+
       return c.json({
         success: false,
         error: 'Unsupported email template selection.',
@@ -124,7 +168,7 @@ app.post('/api/send', async (c) => {
     // 3. Template Compilation
     let finalHtml = '';
     let subject = '';
-    const cleanName = recipientName ? recipientName.trim() : 'Valued User';
+    const cleanName = parsedName;
 
     if (template === 'otp') {
       const finalOtp = otpCode || Math.floor(100000 + Math.random() * 900000).toString();
@@ -142,6 +186,24 @@ app.post('/api/send', async (c) => {
       finalHtml = renderEventInvitationEmail(cleanName);
       subject = mailConfig.templates.event_invite.subject;
     }
+    parsedSubject = subject;
+
+    // Create central log document with 'pending' status
+    try {
+      logDocRef = await addDoc(collection(db, 'email_logs'), {
+        recipient: parsedEmail,
+        recipientName: parsedName,
+        template: parsedTemplate,
+        subject: parsedSubject,
+        status: 'pending',
+        messageId: '',
+        error: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+    } catch (dbErr: any) {
+      console.error('Failed to create pending log in Firestore:', dbErr.message);
+    }
 
     const apiKey = process.env.RESEND_API_KEY;
 
@@ -149,6 +211,19 @@ app.post('/api/send', async (c) => {
     if (!apiKey) {
       // Elegant Sandbox Simulation Fallback when API key is not supplied
       const mockId = `mock_re_` + Math.random().toString(36).substring(2, 11) + `_sandbox`;
+      
+      if (logDocRef) {
+        try {
+          await updateDoc(doc(db, 'email_logs', logDocRef.id), {
+            status: 'sent',
+            messageId: mockId,
+            updatedAt: serverTimestamp()
+          });
+        } catch (dbErr: any) {
+          console.error('Failed to update Firestore log with simulation success:', dbErr.message);
+        }
+      }
+
       return c.json({
         success: true,
         mode: 'simulation',
@@ -172,6 +247,19 @@ app.post('/api/send', async (c) => {
     }
 
     const messageId = result.data?.id || 're_unassigned';
+
+    if (logDocRef) {
+      try {
+        await updateDoc(doc(db, 'email_logs', logDocRef.id), {
+          status: 'sent',
+          messageId: messageId,
+          updatedAt: serverTimestamp()
+        });
+      } catch (dbErr: any) {
+        console.error('Failed to update Firestore log with sent status:', dbErr.message);
+      }
+    }
+
     return c.json({
       success: true,
       mode: 'live',
@@ -182,6 +270,35 @@ app.post('/api/send', async (c) => {
   } catch (err: any) {
     const errMsg = err.message || 'An unknown transaction error occurred.';
     
+    if (logDocRef) {
+      try {
+        await updateDoc(doc(db, 'email_logs', logDocRef.id), {
+          status: 'failed',
+          error: errMsg,
+          updatedAt: serverTimestamp()
+        });
+      } catch (dbErr: any) {
+        console.error('Failed to update Firestore log with failed status:', dbErr.message);
+      }
+    } else if (parsedEmail) {
+      // If logDocRef was never created but we failed later, create a failed log entry now
+      try {
+        await addDoc(collection(db, 'email_logs'), {
+          recipient: parsedEmail,
+          recipientName: parsedName,
+          template: parsedTemplate || 'unknown',
+          subject: parsedSubject || 'Transmission Error',
+          status: 'failed',
+          messageId: '',
+          error: errMsg,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      } catch (logErr: any) {
+        console.error('Failed to create fallback failed log:', logErr.message);
+      }
+    }
+
     // Custom smart diagnostic insights for common Resend restrictions
     let diagnosis = 'Please verify that your Resend API credentials are valid and active.';
     

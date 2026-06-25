@@ -1,0 +1,27 @@
+{
+  "entities": {
+    "EmailLog": {
+      "title": "EmailLog",
+      "description": "Log entry of an email dispatch status",
+      "type": "object",
+      "properties": {
+        "recipient": { "type": "string", "description": "Email address of the recipient" },
+        "recipientName": { "type": "string", "description": "Full name of the recipient" },
+        "template": { "type": "string", "description": "Identifier of the used template" },
+        "subject": { "type": "string", "description": "Subject line of the email" },
+        "status": { "type": "string", "description": "Delivery status of the email" },
+        "messageId": { "type": "string", "description": "Resend unique message ID" },
+        "error": { "type": "string", "description": "Transmission error details" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last updated timestamp" }
+      },
+      "required": ["recipient", "template", "status"]
+    }
+  },
+  "firestore": {
+    "email_logs": {
+      "schema": "EmailLog",
+      "description": "Store logs of every email dispatch transaction"
+    }
+  }
+}
