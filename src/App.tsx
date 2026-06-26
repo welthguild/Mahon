@@ -11,12 +11,14 @@ import {
 } from 'lucide-react';
 import { mailConfig } from './config';
 import EmailLogs from './components/EmailLogs';
+import DashboardEmbed from './components/DashboardEmbed';
 
 export default function App() {
   const { theme, company, templates } = mailConfig;
-  const [activeView, setActiveView] = useState<'home' | 'logs'>(() => {
+  const [activeView, setActiveView] = useState<'home' | 'logs' | 'dashboard'>(() => {
     if (typeof window !== 'undefined') {
-      return window.location.pathname === '/logs' ? 'logs' : 'home';
+      if (window.location.pathname === '/logs') return 'logs';
+      if (window.location.pathname === '/dashboard') return 'dashboard';
     }
     return 'home';
   });
@@ -27,7 +29,14 @@ export default function App() {
   // Keep location history updated so users can bookmark /logs or reload properly
   useEffect(() => {
     const handlePopState = () => {
-      setActiveView(window.location.pathname === '/logs' ? 'logs' : 'home');
+      const path = window.location.pathname;
+      if (path === '/logs') {
+        setActiveView('logs');
+      } else if (path === '/dashboard') {
+        setActiveView('dashboard');
+      } else {
+        setActiveView('home');
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -62,10 +71,12 @@ export default function App() {
     };
   }, [activeView]);
 
-  const navigateTo = (view: 'home' | 'logs') => {
+  const navigateTo = (view: 'home' | 'logs' | 'dashboard') => {
     setActiveView(view);
     setMobileSidebarOpen(false);
-    const path = view === 'logs' ? '/logs' : '/';
+    let path = '/';
+    if (view === 'logs') path = '/logs';
+    if (view === 'dashboard') path = '/dashboard';
     window.history.pushState({}, '', path);
   };
 
@@ -130,16 +141,24 @@ export default function App() {
           <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-600 mb-3 px-3">
             Developer tools
           </div>
-          <a
-            href="/dashboard"
-            className="w-full flex items-center justify-between px-3 py-2.5 text-xs font-mono uppercase tracking-wider text-neutral-400 hover:text-white hover:bg-neutral-950 border border-transparent transition-all"
+          <button
+            onClick={() => navigateTo('dashboard')}
+            className={`w-full flex items-center justify-between px-3 py-2.5 transition-all text-xs font-mono uppercase tracking-wider rounded-none cursor-pointer ${
+              activeView === 'dashboard'
+                ? 'bg-neutral-900 text-white border border-neutral-800'
+                : 'text-neutral-400 hover:text-white hover:bg-neutral-950 border border-transparent'
+            }`}
           >
             <div className="flex items-center space-x-3.5">
-              <Zap className="w-4 h-4 text-neutral-500 group-hover:text-sky-400" />
+              <Zap className={`w-4 h-4 ${activeView === 'dashboard' ? 'text-sky-400' : 'text-neutral-500'}`} />
               <span>Launch Suite</span>
             </div>
-            <ArrowUpRight className="w-3.5 h-3.5 text-neutral-500" />
-          </a>
+            {activeView === 'dashboard' ? (
+              <div className="h-1.5 w-1.5 bg-sky-400"></div>
+            ) : (
+              <ArrowUpRight className="w-3.5 h-3.5 text-neutral-500" />
+            )}
+          </button>
         </div>
       </div>
 
@@ -284,6 +303,8 @@ export default function App() {
               >
                 <EmailLogs onBack={() => navigateTo('home')} />
               </motion.div>
+            ) : activeView === 'dashboard' ? (
+              <DashboardEmbed onBack={() => navigateTo('home')} />
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center my-auto w-full">
                 
@@ -298,7 +319,7 @@ export default function App() {
                     <Zap className="w-3.5 h-3.5 text-sky-400" />
                     <span className="font-mono text-[10px] uppercase tracking-wider text-neutral-400">Hono + Resend Email Delivery Console</span>
                   </motion.div>
-
+ 
                   <motion.h2 
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -308,7 +329,7 @@ export default function App() {
                     Aether Mail<br />
                     <span className="text-neutral-500 font-normal">Delivery System.</span>
                   </motion.h2>
-
+ 
                   <motion.p 
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -317,19 +338,19 @@ export default function App() {
                   >
                     An automated full-stack developer system designed to test, preview, and track operational email dispatches. Fully integrated with Hono streaming APIs, Resend Handshakes, and real-time Firestore logging.
                   </motion.p>
-
+ 
                   <motion.div 
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.3 }}
                     className="flex flex-col sm:flex-row gap-4 pt-4"
                   >
-                    <a 
-                      href="/dashboard" 
-                      className="bg-white text-black hover:bg-neutral-200 text-center font-mono font-bold uppercase tracking-wider text-xs py-4 px-8 border border-white transition-all rounded-none"
+                    <button 
+                      onClick={() => navigateTo('dashboard')}
+                      className="bg-white text-black hover:bg-neutral-200 text-center font-mono font-bold uppercase tracking-wider text-xs py-4 px-8 border border-white transition-all rounded-none cursor-pointer"
                     >
                       Launch Developer Suite &rarr;
-                    </a>
+                    </button>
                     <button 
                       onClick={() => navigateTo('logs')}
                       className="bg-neutral-950 text-white hover:bg-neutral-900 text-center font-mono font-bold uppercase tracking-wider text-xs py-4 px-8 border border-neutral-800 hover:border-neutral-500 transition-all rounded-none cursor-pointer"

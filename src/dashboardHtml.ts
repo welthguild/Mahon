@@ -65,183 +65,16 @@ export function renderDashboardHtml(): string {
     }
   </style>
 </head>
-<body class="bg-[${theme.backgroundColor}] text-[${theme.textColor}] font-sans min-h-screen flex antialiased selection:bg-white selection:text-black overflow-x-hidden">
+<body class="bg-[${theme.backgroundColor}] text-[${theme.textColor}] font-sans antialiased selection:bg-white selection:text-black min-h-screen w-full p-0 m-0 overflow-y-auto">
 
-  <!-- DESKTOP PERSISTENT LIFTED SIDEBAR -->
-  <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 z-30 p-4">
-    <div class="flex-grow bg-[${theme.cardBackground}] border border-[${theme.borderColor}] shadow-[0_0_40px_rgba(0,0,0,0.85)] h-full relative">
-      <div class="absolute inset-0 pointer-events-none opacity-[0.03] bg-[linear-gradient(to_bottom,transparent_49%,#fff_50%,#fff_51%,transparent_52%)] bg-[length:100%_8px]"></div>
-      <!-- Sidebar Content -->
-      <div class="flex flex-col h-full justify-between p-6">
-        <div class="space-y-8">
-          <!-- Brand Identity / Logo -->
-          <div class="flex items-center space-x-3 pb-6 border-b border-neutral-900">
-            <div class="w-8 h-8 bg-white text-black flex items-center justify-center font-bold text-sm tracking-tighter">
-              Æ
-            </div>
-            <div>
-              <h1 class="font-sans font-bold text-sm tracking-widest uppercase text-white">
-                ${company.name}
-              </h1>
-              <p class="text-[10px] font-mono text-neutral-500 tracking-wider">DELIVERY PLATFORM</p>
-            </div>
-          </div>
-
-          <!-- Navigation Section -->
-          <div class="space-y-2">
-            <div class="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-600 mb-3 px-3">
-              Navigation
-            </div>
-            <a href="/" class="w-full flex items-center justify-between px-3 py-2.5 transition-all text-xs font-mono uppercase tracking-wider rounded-none text-neutral-400 hover:text-white hover:bg-neutral-950 border border-transparent">
-              <div class="flex items-center space-x-3.5">
-                <svg class="w-4 h-4 text-neutral-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-                <span>Overview</span>
-              </div>
-            </a>
-            <a href="/logs" class="w-full flex items-center justify-between px-3 py-2.5 transition-all text-xs font-mono uppercase tracking-wider rounded-none text-neutral-400 hover:text-white hover:bg-neutral-950 border border-transparent">
-              <div class="flex items-center space-x-3.5">
-                <svg class="w-4 h-4 text-neutral-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
-                <span>Email Logs</span>
-              </div>
-            </a>
-          </div>
-
-          <!-- Developer Utilities Section -->
-          <div class="space-y-2">
-            <div class="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-600 mb-3 px-3">
-              Developer tools
-            </div>
-            <a href="/dashboard" class="w-full flex items-center justify-between px-3 py-2.5 transition-all text-xs font-mono uppercase tracking-wider rounded-none bg-neutral-900 text-white border border-neutral-800">
-              <div class="flex items-center space-x-3.5">
-                <svg class="w-4 h-4 text-sky-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                <span>Launch Suite</span>
-              </div>
-              <div class="h-1.5 w-1.5 bg-sky-400"></div>
-            </a>
-          </div>
-        </div>
-
-        <!-- Footer / Telemetry Section -->
-        <div class="space-y-4 pt-6 border-t border-neutral-900">
-          <div class="flex items-center justify-between bg-neutral-950 border border-neutral-900 p-3">
-            <div class="flex items-center space-x-2">
-              <span class="relative flex h-2 w-2">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-              <span class="text-[10px] font-mono text-neutral-400 uppercase tracking-widest">FIRESTORE SYNC</span>
-            </div>
-            <span class="text-[9px] font-mono text-emerald-400 font-bold">ONLINE</span>
-          </div>
-          <div class="text-[9px] font-mono text-neutral-600 space-y-1">
-            <div>SYSTEM VERSION: 1.0.0</div>
-            <div>PROJECT NODE: ACTIVE</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- MOBILE TOP HEADER (Sticky) -->
-  <div class="lg:hidden w-full flex flex-col fixed top-0 left-0 right-0 z-30 bg-neutral-950/90 backdrop-blur-md border-b border-neutral-900">
-    <header class="flex justify-between items-center px-6 py-4">
-      <div class="flex items-center space-x-3">
-        <div class="w-6 h-6 bg-white text-black flex items-center justify-center font-bold text-xs">
-          Æ
-        </div>
-        <span class="font-sans font-bold text-xs tracking-widest uppercase text-white">
-          ${company.name}
-        </span>
-      </div>
-      <button id="mobile-menu-toggle" class="p-2 border border-neutral-800 hover:border-white transition-all text-neutral-400 hover:text-white" aria-label="Toggle Navigation Menu">
-        <svg id="menu-icon" class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x1="20" y1="12" y2="12"/><line x1="4" x1="20" y1="6" y2="6"/><line x1="4" x1="20" y1="18" y2="18"/></svg>
-        <svg id="close-icon" class="w-4 h-4 hidden" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x1="6" y1="6" y2="18"/><line x1="6" x1="18" y1="6" y2="18"/></svg>
-      </button>
-    </header>
-  </div>
-
-  <!-- MOBILE SIDEBAR DRAWER (Slide-out) -->
-  <div id="mobile-sidebar-backdrop" class="fixed inset-0 bg-black opacity-60 z-40 hidden lg:hidden"></div>
-  <div id="mobile-sidebar-drawer" class="fixed inset-y-0 left-0 w-80 bg-neutral-950 border-r border-neutral-800 z-50 lg:hidden flex flex-col pt-16 transition-transform transform -translate-x-full">
-    <!-- Mobile Sidebar Content -->
-    <div class="flex flex-col h-full justify-between p-6">
-      <div class="space-y-8">
-        <div class="flex items-center space-x-3 pb-6 border-b border-neutral-900">
-          <div class="w-8 h-8 bg-white text-black flex items-center justify-center font-bold text-sm tracking-tighter">
-            Æ
-          </div>
-          <div>
-            <h1 class="font-sans font-bold text-sm tracking-widest uppercase text-white">
-              ${company.name}
-            </h1>
-            <p class="text-[10px] font-mono text-neutral-500 tracking-wider">DELIVERY PLATFORM</p>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <div class="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-600 mb-3 px-3">
-            Navigation
-          </div>
-          <a href="/" class="w-full flex items-center justify-between px-3 py-2.5 transition-all text-xs font-mono uppercase tracking-wider rounded-none text-neutral-400 hover:text-white hover:bg-neutral-950 border border-transparent">
-            <div class="flex items-center space-x-3.5">
-              <svg class="w-4 h-4 text-neutral-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-              <span>Overview</span>
-            </div>
-          </a>
-          <a href="/logs" class="w-full flex items-center justify-between px-3 py-2.5 transition-all text-xs font-mono uppercase tracking-wider rounded-none text-neutral-400 hover:text-white hover:bg-neutral-950 border border-transparent">
-            <div class="flex items-center space-x-3.5">
-              <svg class="w-4 h-4 text-neutral-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
-              <span>Email Logs</span>
-            </div>
-          </a>
-        </div>
-
-        <div class="space-y-2">
-          <div class="text-[10px] font-mono font-bold uppercase tracking-widest text-neutral-600 mb-3 px-3">
-            Developer tools
-          </div>
-          <a href="/dashboard" class="w-full flex items-center justify-between px-3 py-2.5 transition-all text-xs font-mono uppercase tracking-wider rounded-none bg-neutral-900 text-white border border-neutral-800">
-            <div class="flex items-center space-x-3.5">
-              <svg class="w-4 h-4 text-sky-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <span>Launch Suite</span>
-            </div>
-            <div class="h-1.5 w-1.5 bg-sky-400"></div>
-          </a>
-        </div>
-      </div>
-
-      <div class="space-y-4 pt-6 border-t border-neutral-900">
-        <div class="flex items-center justify-between bg-neutral-950 border border-neutral-900 p-3">
-          <div class="flex items-center space-x-2">
-            <span class="relative flex h-2 w-2">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span class="text-[10px] font-mono text-neutral-400 uppercase tracking-widest">FIRESTORE SYNC</span>
-          </div>
-          <span class="text-[9px] font-mono text-emerald-400 font-bold">ONLINE</span>
-        </div>
-        <div class="text-[9px] font-mono text-neutral-600 space-y-1">
-          <div>SYSTEM VERSION: 1.0.0</div>
-          <div>PROJECT NODE: ACTIVE</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MAIN LAYOUT RIGHT PANEL -->
-  <div class="flex-grow min-h-screen flex flex-col w-full lg:pl-72 pt-16 lg:pt-0 z-10 relative">
-
-    <div class="relative flex-grow flex flex-col max-w-5xl mx-auto w-full p-6 lg:p-12">
-
-      <!-- Dashboard Workspace Grid -->
-      <main class="flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
-        
-        <!-- Left Panel: Dispatch Console (6 Cols) -->
-        <section class="lg:col-span-6 flex flex-col space-y-6">
-          
-          <!-- Send Email Controller Panel -->
-          <div class="bg-[${theme.cardBackground}] border border-[${theme.borderColor}] p-6 flex flex-col space-y-5">
+  <!-- Dashboard Workspace Grid -->
+  <main class="grid grid-cols-1 md:grid-cols-12 gap-6 w-full p-1">
+    
+    <!-- Left Panel: Dispatch Console (6 Cols) -->
+    <section class="md:col-span-6 flex flex-col space-y-6">
+      
+      <!-- Send Email Controller Panel -->
+      <div class="bg-[${theme.cardBackground}] border border-[${theme.borderColor}] p-6 flex flex-col space-y-5">
             <div class="border-b border-[${theme.borderColor}] pb-3">
               <h2 class="text-sm font-bold uppercase tracking-wider font-mono">Mail Dispatch Console</h2>
               <p class="text-xs text-[${theme.mutedTextColor}] mt-1">Configure client recipient parameters and trigger a safe email transmission.</p>
@@ -355,16 +188,6 @@ export function renderDashboardHtml(): string {
         </section>
 
       </main>
-
-      <footer class="border-t border-[${theme.borderColor}] bg-[${theme.cardBackground}] mt-auto text-center py-4">
-        <div class="max-w-7xl mx-auto px-6 flex justify-between items-center text-xs text-[${theme.mutedTextColor}]">
-          <span>&copy; ${new Date().getFullYear()} ${company.name}. All systems operational.</span>
-          <span class="font-mono text-[10px]">Recipient: ${company.fromAddress}</span>
-        </div>
-      </footer>
-
-    </div>
-  </div>
 
   <script>
     // Mobile Drawer Script
